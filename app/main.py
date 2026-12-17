@@ -1,9 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from app.schemas import InquiryRequest, TriageResponse
+from app.llm_service import analyze_inquiry_with_llm
 
 app = FastAPI(
     title="JAIN University Inquiry Triage API",
-    version="0.1.0",
+    version="0.2.0",
     description="End-to-end FDE project: LLM + RAG + MCP + CI/CD + Azure"
 )
 
@@ -13,18 +14,7 @@ def health_check():
 
 @app.post("/triage", response_model=TriageResponse)
 def triage_inquiry(payload: InquiryRequest):
-    # Temporary rule-based mock before we plug in the real LLM next
-    msg = payload.message.lower()
-    program = "MCA" if "mca" in msg else "General"
-    campus = "Jayanagar" if "jayanagar" in msg else "Unspecified"
-
-    return TriageResponse(
-        inquiry_id=payload.inquiry_id,
-        program=program,
-        campus=campus,
-        intent="fee_and_admission_inquiry",
-        urgency="medium",
-        missing_info=["applicant_name", "phone_or_email"],
-        suggested_reply=f"Thank you for contacting JAIN University about {program}. An admissions counselor will follow up shortly.",
-        route_to_crm="LeadSquared"
-    )
+    try:
+        return analyze_inquiry_with_llm(payload.inquiry_id, payload.message)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"LLM triage failed: {str(e)}")
