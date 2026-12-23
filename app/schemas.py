@@ -15,3 +15,4 @@ class TriageResponse(BaseModel):
     missing_info: List[str] = []
     suggested_reply: str
     route_to_crm: str
+    sources_used: List[str] = []
